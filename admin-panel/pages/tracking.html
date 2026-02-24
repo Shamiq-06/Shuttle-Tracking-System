@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Tracking - Shuttle Tracker Admin</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .tracking-container {
+            position: relative;
+            height: calc(100vh - 80px);
+        }
+
+        #trackingMap {
+            width: 100%;
+            height: 100%;
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .control-btn {
+            background: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .control-btn i {
+            font-size: 20px;
+        }
+
+        .shuttle-list {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            max-width: 300px;
+            max-height: 400px;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        .shuttle-list-header {
+            padding: 15px;
+            border-bottom: 1px solid #e0e0e0;
+            font-weight: bold;
+            color: var(--dark-color);
+        }
+
+        .shuttle-list-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .shuttle-list-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .shuttle-list-item.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .shuttle-number {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .shuttle-route {
+            font-size: 12px;
+            color: #7f8c8d;
+        }
+
+        .shuttle-list-item.active .shuttle-route {
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .legend {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            z-index: 100;
+        }
+
+        .legend-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: var(--dark-color);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .legend-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-bus"></i>
+                    <span>Shuttle Tracker</span>
+                </div>
+                <button class="sidebar-toggle" id="sidebarToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="../index.html" class="nav-item">
+                    <i class="fas fa-dashboard"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="routes.html" class="nav-item">
+                    <i class="fas fa-route"></i>
+                    <span>Routes</span>
+                </a>
+                <a href="shuttles.html" class="nav-item">
+                    <i class="fas fa-bus"></i>
+                    <span>Shuttles</span>
+                </a>
+                <a href="drivers.html" class="nav-item">
+                    <i class="fas fa-user-tie"></i>
+                    <span>Drivers</span>
+                </a>
+                <a href="stops.html" class="nav-item">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>Stops</span>
+                </a>
+                <a href="trips.html" class="nav-item">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>Trips</span>
+                </a>
+                <a href="tracking.html" class="nav-item active">
+                    <i class="fas fa-map-marked-alt"></i>
+                    <span>Live Tracking</span>
+                </a>
+                <a href="reports.html" class="nav-item">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Reports</span>
+                </a>
+                <a href="settings.html" class="nav-item">
+                    <i class="fas fa-cog"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button onclick="logout()" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <h1>Live Tracking</h1>
+                    <p class="subtitle">Real-time shuttle location monitoring</p>
+                </div>
+                <div class="topbar-right">
+                    <button class="icon-btn">
+                        <i class="fas fa-bell"></i>
+                        <span class="badge">5</span>
+                    </button>
+                    <div class="user-profile">
+                        <img src="https://ui-avatars.com/api/?name=Admin+User" alt="User">
+                        <span id="userName">Admin User</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Tracking Content -->
+            <div class="tracking-container">
+                <div id="trackingMap"></div>
+
+                <!-- Map Controls -->
+                <div class="map-controls">
+                    <button class="control-btn" onclick="centerMap()" title="Center Map">
+                        <i class="fas fa-crosshairs"></i>
+                    </button>
+                    <button class="control-btn" onclick="toggleTraffic()" title="Toggle Traffic">
+                        <i class="fas fa-traffic-light"></i>
+                    </button>
+                    <button class="control-btn" onclick="refreshShuttles()" title="Refresh">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+
+                <!-- Shuttle List -->
+                <div class="shuttle-list">
+                    <div class="shuttle-list-header">
+                        <i class="fas fa-bus"></i> Active Shuttles (<span id="shuttleCount">0</span>)
+                    </div>
+                    <div id="shuttleListContainer"></div>
+                </div>
+
+                <!-- Legend -->
+                <div class="legend">
+                    <div class="legend-title">Legend</div>
+                    <div class="legend-item">
+                        <div class="legend-icon" style="background: #3498db;"></div>
+                        <span>Active Shuttle</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon" style="background: #2ecc71;"></div>
+                        <span>Bus Stop</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-icon" style="background: #e74c3c;"></div>
+                        <span>Delayed</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY"></script>
+    <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/tracking.js"></script>
+</body>
+</html>
